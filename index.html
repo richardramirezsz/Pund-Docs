@@ -11,6 +11,19 @@
     background: #000;
     color: #d8d8d8;
   }
+  #bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    display: block;
+    pointer-events: none;
+  }
+  main {
+    position: relative;
+    z-index: 1;
+  }
   body {
     font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     padding: 48px 20px 80px;
@@ -66,6 +79,7 @@
 </style>
 </head>
 <body>
+<canvas id="bg"></canvas>
 <main>
   <h1>Pund</h1>
   <p>Pund is a scripting language for MusicVoice. Commands are written with a leading <code>!</code>.</p>
@@ -104,5 +118,50 @@
 !say $owner is online</code></pre>
   <p>Conditions: <code>online</code>, <code>offline</code>, <code>voice</code>, <code>no voice</code>, <code>ads</code>, <code>no ads</code>.</p>
 </main>
+<script>
+const cv = document.getElementById('bg');
+const cx = cv.getContext('2d');
+let w = 0, h = 0;
+function size() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  w = window.innerWidth;
+  h = window.innerHeight;
+  cv.width = Math.floor(w * dpr);
+  cv.height = Math.floor(h * dpr);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+size();
+window.addEventListener('resize', size);
+const period = 5200;
+const rings = 3;
+const width = 150;
+const tail = 260;
+function frame(t) {
+  cx.fillStyle = '#000';
+  cx.fillRect(0, 0, w, h);
+  const cx0 = w / 2;
+  const cy0 = h / 2;
+  const reach = Math.hypot(Math.max(cx0, w - cx0), Math.max(cy0, h - cy0) * 2) + tail;
+  const breath = (0.5 + 0.5 * Math.sin(t * 0.0008)) * 0.06;
+  cx.globalCompositeOperation = 'lighter';
+  for (let r = 0; r < rings; r++) {
+    let p = (t / period + r / rings - 0.29 + 1) % 1;
+    if (p < 0) p += 1;
+    const head = p * reach;
+    const env = Math.sin(p * Math.PI);
+    const ease = env * env * (3 - 2 * env);
+    const g = cx.createRadialGradient(cx0, cy0, Math.max(0, head - tail), cx0, cy0, head + width);
+    g.addColorStop(0, 'rgba(92,156,245,0)');
+    g.addColorStop(0.5, 'rgba(92,156,245,' + (0.16 * ease + breath).toFixed(3) + ')');
+    g.addColorStop(0.78, 'rgba(120,175,255,' + (0.07 * ease).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(92,156,245,0)');
+    cx.fillStyle = g;
+    cx.fillRect(0, 0, w, h);
+  }
+  cx.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
